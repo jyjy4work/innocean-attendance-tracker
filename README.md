@@ -1,4 +1,6 @@
 # 🏢 Attendance Reporting Tool — INNOCEAN France
+
+> 🌐 **Live demo:** https://attendance-report-demo.vercel.app — click *sample data* to try it with fictional data (no real company data).
 ### Rapport mensuel de présence / 월간 출퇴근 리포트 자동화 도구
 
 > A single-file web app that turns the monthly badge-access export into a ready-to-use working-time report.  

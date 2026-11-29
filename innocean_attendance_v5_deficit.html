@@ -213,6 +213,10 @@ tr.clickable:hover td{background:var(--color-background-info)}
   <span class="pd" style="color:var(--color-text-danger)" data-i18n="policyDef">★ 부족분 = 소정근무 미달 시간</span>
 </div>
 <div id="sbar" class="sbar"></div>
+<div id="demo-bar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px dashed #378ADD;border-radius:8px;background:#378ADD11;font-size:13px">
+  <span>🧪 <strong>Demo</strong> — no files? Load fictional sample data (32 employees, Oct–Nov 2026). / 가상 샘플 데이터로 바로 체험 / Données fictives</span>
+  <button type="button" id="btn-sample" onclick="loadSampleData()" style="padding:6px 14px;border-radius:6px;border:none;background:#378ADD;color:#fff;font-weight:600;cursor:pointer">▶ Try with sample data</button>
+</div>
 <div class="upload-grid">
   <div class="ubox" id="drop-badge"><input type="file" id="fi-badge" accept=".xlsx"><div class="ubox-icon" id="badge-icon">🏷️</div><h3 data-i18n="badgeTitle">배지 정보 파일</h3><p data-i18n="badgeDesc">badges.xlsx<br>드래그 또는 클릭으로 업로드</p><label for="fi-badge" class="ubox-label" data-i18n="btnSelect">파일 선택</label></div>
   <div class="ubox" id="drop-access"><input type="file" id="fi-access" accept=".xlsx" multiple><div class="ubox-icon">📂</div><h3 data-i18n="accessTitle">출입 로데이터</h3><p data-i18n="accessDesc">여러 파일 동시 업로드 / 드래그</p><label for="fi-access" class="ubox-label" data-i18n="btnSelect">파일 선택</label></div>
@@ -706,8 +710,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const POLICY={inH:9.5,outH:18.5,outH_fri:18.0,lunchS:12.5,lunchE:14.0};
-function getRequired(ds){return new Date(ds).getDay()===5?7.0:7.5;}
-function getOutRef(ds){return new Date(ds).getDay()===5?POLICY.outH_fri:POLICY.outH;}
+function getRequired(ds){return new Date(ds+"T00:00").getDay()===5?7.0:7.5;}
+function getOutRef(ds){return new Date(ds+"T00:00").getDay()===5?POLICY.outH_fri:POLICY.outH;}
 function calcNet(i,o){if(o<=i)return 0;const ov=Math.max(0,Math.min(o,POLICY.lunchE)-Math.max(i,POLICY.lunchS));return Math.max(0,o-i-ov);}
 function calcDeficit(n,ds){if(n<=0)return 0;return Math.max(0,getRequired(ds)-n);}
 function hStr(h){if(!h||h<=0)return'—';const hr=Math.floor(h),mn=Math.round((h-hr)*60);return hr+'h'+String(mn).padStart(2,'0');}
@@ -792,7 +796,7 @@ function parseAccess(data,fname){
     if(isNaN(dt.getTime()))continue;
     const rawUser=r[cm.u]?String(r[cm.u]).trim():'';
     const rawId=cm.id>=0&&r[cm.id]?String(Math.round(Number(r[cm.id]))):'';
-    recs.push({dt,date:dt.toISOString().slice(0,10),time:dt.toTimeString().slice(0,5),hour:dt.getHours()+dt.getMinutes()/60,rawUser,rawId,src:fname});
+    recs.push({dt,date:dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"),time:dt.toTimeString().slice(0,5),hour:dt.getHours()+dt.getMinutes()/60,rawUser,rawId,src:fname});
   }
   return recs;
 }
@@ -823,7 +827,7 @@ function processAll(){
     const first=g.recs[0],last=g.recs[g.recs.length-1];
     const inH=first.hour,outH=last.hour;
     const solo=g.recs.length===1;
-    const dow=new Date(g.date).getDay();
+    const dow=new Date(g.date+"T00:00").getDay();
     const isFri=dow===5;
     const outRef=getOutRef(g.date);
     const netH=solo?0:calcNet(inH,outH);
@@ -1073,7 +1077,7 @@ function renderCharts(){
   Object.values(charts).forEach(c=>c.destroy());charts={};
   const{tc,gc}=chartColors();
   const byDate={};dailyData.forEach(d=>{byDate[d.date]=(byDate[d.date]||0)+1;});
-  const allDates=Object.keys(byDate).sort().filter(d=>{const dow=new Date(d).getDay();return dow!==0&&dow!==6;});
+  const allDates=Object.keys(byDate).sort().filter(d=>{const dow=new Date(d+"T00:00").getDay();return dow!==0&&dow!==6;});
   const tickStep=allDates.length>60?7:allDates.length>30?3:allDates.length>15?2:1;
   charts.d=mkBarChart(document.getElementById('ch-daily'),allDates,
     [{label:T('lateLabel'),data:allDates.map(d=>byDate[d]),backgroundColor:'#378ADD99',borderColor:'#378ADD',borderWidth:1}],
@@ -1081,7 +1085,7 @@ function renderCharts(){
      xGrid:{display:false},yTicks:{stepSize:1}});
 
   const wdDailyCount={0:[],1:[],2:[],3:[],4:[],5:[],6:[]};
-  allDates.forEach(ds=>{const dow=new Date(ds).getDay();wdDailyCount[dow].push(byDate[ds]||0);});
+  allDates.forEach(ds=>{const dow=new Date(ds+"T00:00").getDay();wdDailyCount[dow].push(byDate[ds]||0);});
   const wdAvgs=DK.map((_,i)=>{const a=wdDailyCount[i];return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:0;});
   charts.w=mkBarChart(document.getElementById('ch-wd'),T('dow'),
     [{label:T('chartAvgLabel'),data:wdAvgs,backgroundColor:'#1D9E7599',borderColor:'#1D9E75',borderWidth:1}],
@@ -1281,6 +1285,20 @@ initTabs('.tab','.tc','tab','tab-',k=>k==='stats'&&setTimeout(renderCharts,50));
   [['s-sumname','s-summonth'],renderSummary],
 ].forEach(([ids,fn])=>ids.forEach(id=>document.getElementById(id)?.addEventListener('input',fn)));
 
+</script>
+<script>
+// Demo helper: loads fictional sample files through the normal upload handlers.
+async function loadSampleData(){
+  const btn=document.getElementById("btn-sample");btn.disabled=true;btn.textContent="Loading…";
+  const get=async n=>new File([await (await fetch("sample-data/"+n)).arrayBuffer()],n);
+  const feed=(id,files)=>{const dt=new DataTransfer();files.forEach(f=>dt.items.add(f));const el=document.getElementById(id);el.files=dt.files;el.dispatchEvent(new Event("change"));};
+  try{
+    feed("fi-badge",[await get("3_Attendance_badge_list.xlsx")]);
+    await new Promise(r=>setTimeout(r,400));
+    feed("fi-access",[await get("3_Attendance_access_log_2026-10.xlsx"),await get("3_Attendance_access_log_2026-11.xlsx")]);
+    btn.textContent="✅ Sample loaded";
+  }catch(e){btn.disabled=false;btn.textContent="▶ Try with sample data";alert("Could not load sample data: "+e.message);}
+}
 </script>
 </body>
 </html>

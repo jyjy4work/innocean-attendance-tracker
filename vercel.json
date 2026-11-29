@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/", "destination": "/innocean_attendance_v5_deficit.html" }]
+}
